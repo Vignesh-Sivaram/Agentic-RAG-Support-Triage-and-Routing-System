@@ -1,0 +1,847 @@
+{
+  "name": "Service Ticket routing workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "8408b96d-1c87-49e1-b236-de32b4b8387e",
+              "leftValue": "={{ $('Basic LLM Chain').item.json.output.priority.trim().toLowerCase() }}",
+              "rightValue": "high",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1488,
+        -48
+      ],
+      "id": "4eeb2721-95d7-45ba-8ea3-eaab7adf404a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "15d54121-2719-42cc-8435-b3922aa283ff",
+              "name": "issue",
+              "value": "={{ $('When chat message received').item.json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "5407553d-879e-4dd1-9e0a-99de80921cd1",
+              "name": "assigned_team",
+              "value": "Tier-2 Escalation Squad",
+              "type": "string"
+            },
+            {
+              "id": "5449dfa7-5118-485b-b87e-c279af558fd1",
+              "name": "priority",
+              "value": "={{ $('Basic LLM Chain').item.json.output.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "11f1368d-b913-4bdb-9513-c90edc939aac",
+              "name": "category",
+              "value": "={{ $('Basic LLM Chain').item.json.output.category }}",
+              "type": "string"
+            },
+            {
+              "id": "551491fd-c1ae-4727-aa0c-a1628f953b38",
+              "name": "sentiment",
+              "value": "={{ $('Basic LLM Chain').item.json.output.sentiment }}",
+              "type": "string"
+            },
+            {
+              "id": "021ca283-469d-4640-a193-c0b0b00b4c7a",
+              "name": "sla_alert",
+              "value": "=Resolve the ticket within 2 hours",
+              "type": "string"
+            },
+            {
+              "id": "210b818d-bda2-461b-8778-7dd981266240",
+              "name": "suggested_reply",
+              "value": "={{ $json.response }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1744,
+        -160
+      ],
+      "id": "09d06c11-44cb-4d5e-8708-f26d44c7f6af",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9bd97262-6d22-4237-8c48-aeec6b1608ba",
+              "name": "issue",
+              "value": "={{ $('When chat message received').item.json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "3e785a93-aa50-4f50-878c-7d86e60946fd",
+              "name": "assigned_team",
+              "value": "Tier-1 General Support Desk",
+              "type": "string"
+            },
+            {
+              "id": "56bf51a2-3c1e-4288-9060-837bcc3fad1c",
+              "name": "body.priority",
+              "value": "={{ $('Basic LLM Chain').item.json.output.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "86af1632-174e-451e-a71e-8b05c576b437",
+              "name": "category",
+              "value": "={{ $('Basic LLM Chain').item.json.output.category }}",
+              "type": "string"
+            },
+            {
+              "id": "162171da-ad52-44e0-b612-e65f3dc50514",
+              "name": "sentiment",
+              "value": "={{ $('Basic LLM Chain').item.json.output.sentiment }}",
+              "type": "string"
+            },
+            {
+              "id": "e6d510b5-2f3d-4684-97f8-c61cb73c290e",
+              "name": "sla_alert",
+              "value": "=Standard Queue: Resolve ticket within 24 hours",
+              "type": "string"
+            },
+            {
+              "id": "0845dce9-118f-40d1-bb45-a5a2d44bd625",
+              "name": "suggested_reply",
+              "value": "={{ $json.response }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1744,
+        128
+      ],
+      "id": "a4bcb0f5-6e84-4ba5-99a3-ab77a28f4d98",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Classify the support ticket into JSON with strictly 4 keys: priority, category, sentiment, requires_ticket.\n\nRules:\n- priority: \"High\" ONLY for outages, lockouts, failed payments, or double charges. Otherwise \"Low\".\n- category: \"Billing\" (invoice, refund, payment, pricing), \"Account Access\" (login, locked out, permissions, roles), \"Feature Request\" (new feature, export), or \"Technical Bug\" (crash, 500/502 error, slow).\n- sentiment: \"Frustrated\", \"Neutral\", or \"Positive\".\n- requires_ticket: true ONLY if the user reports an error, outage, lockout, or billing dispute/refund. false if the user is just asking a \"how-to\" question, checking policy/pricing, asking doubt in billing, asking a follow-up, or requests a new product feature.\n\nExamples:\nIssue 1: \"SAML SSO login is completely down for our entire Chennai office!\" -> {\"priority\":\"High\",\"category\":\"Account Access\",\"sentiment\":\"Frustrated\",\"requires_ticket\":true}\n\nIssue 2: \"How do I give our new intern read-only access to view reports?\" -> {\"priority\":\"Low\",\"category\":\"Account Access\",\"sentiment\":\"Neutral\",\"requires_ticket\":false}\n\nIssue 3: \"Love the app! Can you add an Excel export button?\" -> {\"priority\":\"Low\",\"category\":\"Feature Request\",\"sentiment\":\"Positive\",\"requires_ticket\":false}\n\nIssue 4: \"Do you offer a 50% student discount for annual plans?\" -> {\"priority\":\"Low\",\"category\":\"Billing\",\"sentiment\":\"Neutral\",\"requires_ticket\":false}\n\nIssue 5: \"I am facing issues in billing stage after selecting a plan, refund of other plan is also not processed properly\" -> {\"priority\":\"High\",\"category\":\"Billing\",\"sentiment\":\"Frustrated\",\"requires_ticket\":true}\n\nClassify this ticket:\nCustomer Issue: {{ $('When chat message received').item.json.chatInput }}",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        432,
+        16
+      ],
+      "id": "5df8a645-6114-4888-8405-11b621f4227f",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"priority\": \"Low\",\n  \"category\": \"Billing\",\n  \"sentiment\": \"Neutral\",\n  \"requires_ticket\": true\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        192
+      ],
+      "id": "ecf1fd05-2a53-4164-804c-a29f993ca247",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -784
+      ],
+      "id": "53fe7d7a-3d3f-4901-acca-57157670a8d4",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/home/node/.n8n-files/support_policy.txt",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        -784
+      ],
+      "id": "37e19ba4-d6a9-4865-9f6e-9f3e9a393de1",
+      "name": "Read/Write Files from Disk1"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "cloudpulse_policy",
+          "mode": "list"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1040,
+        -784
+      ],
+      "id": "b7b892fe-f6d6-45c4-8f54-1717a698c1d7",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        -624
+      ],
+      "id": "48f4211d-d8c7-43e0-9d1f-4cc0e93166c2",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        -432
+      ],
+      "id": "38023ca8-b0a6-4a83-9a4b-a6c393645aee",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        176
+      ],
+      "id": "13efadc5-a622-466e-ae3f-2eb3e6eff981",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "MpAeow2ddZGkXPj6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        496,
+        416
+      ],
+      "id": "e2df2121-0c8e-40bf-899f-0394ea919065",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "MpAeow2ddZGkXPj6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        400
+      ],
+      "id": "6959a8e9-ff3b-4622-ab1c-1208ab7165e3",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "MpAeow2ddZGkXPj6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        928,
+        -592
+      ],
+      "id": "e80edc30-57aa-4c02-9870-63b2f4d39907",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "MpAeow2ddZGkXPj6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi there! 👋 I'm the CloudPulse CRM Support Assistant. Please describe the issue you're facing or give feedback, and I'll route it to the right team and find a solution for you.",
+        "options": {
+          "subtitle": "An automated customer ticket routing smart assistant",
+          "title": "CloudPulse CRM Support Assistant",
+          "customCss": ":root {\n  /* Colors */\n  --chat--color--primary: #e74266;\n  --chat--color--primary-shade-50: #db4061;\n  --chat--color--primary--shade-100: #cf3c5c;\n  --chat--color--secondary: #20b69e;\n  --chat--color-secondary-shade-50: #1ca08a;\n  --chat--color-white: #fff;\n  --chat--color-light: #f2f4f8;\n  --chat--color-light-shade-50: #e6e9f1;\n  --chat--color-light-shade-100: #c2c5cc;\n  --chat--color-medium: #d2d4d9;\n  --chat--color-dark: #101330;\n  --chat--color-disabled: #d2d4d9;\n  --chat--color-typing: #404040;\n\n  /* Base Layout */\n  --chat--spacing: 1rem;\n  --chat--border-radius: 0.25rem;\n  --chat--transition-duration: 0.15s;\n  --chat--font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;\n\n  /* Window Dimensions */\n  --chat--window--width: 400px;\n  --chat--window--height: 600px;\n  --chat--window--bottom: var(--chat--spacing);\n  --chat--window--right: var(--chat--spacing);\n  --chat--window--z-index: 9999;\n  --chat--window--border: 1px solid var(--chat--color-light-shade-50);\n  --chat--window--border-radius: var(--chat--border-radius);\n  --chat--window--margin-bottom: var(--chat--spacing);\n\n  /* Header Styles */\n  --chat--header-height: auto;\n  --chat--header--padding: var(--chat--spacing);\n  --chat--header--background: var(--chat--color-dark);\n  --chat--header--color: var(--chat--color-light);\n  --chat--header--border-top: none;\n  --chat--header--border-bottom: none;\n  --chat--header--border-left: none;\n  --chat--header--border-right: none;\n  --chat--heading--font-size: 2em;\n  --chat--subtitle--font-size: inherit;\n  --chat--subtitle--line-height: 1.8;\n\n  /* Message Styles */\n  --chat--message--font-size: 1rem;\n  --chat--message--padding: var(--chat--spacing);\n  --chat--message--border-radius: var(--chat--border-radius);\n  --chat--message-line-height: 1.5;\n  --chat--message--margin-bottom: calc(var(--chat--spacing) * 1);\n  --chat--message--bot--background: var(--chat--color-white);\n  --chat--message--bot--color: var(--chat--color-dark);\n  --chat--message--bot--border: none;\n  --chat--message--user--background: var(--chat--color--secondary);\n  --chat--message--user--color: var(--chat--color-white);\n  --chat--message--user--border: none;\n  --chat--message--pre--background: rgba(0, 0, 0, 0.05);\n  --chat--messages-list--padding: var(--chat--spacing);\n\n  /* Toggle Button */\n  --chat--toggle--size: 64px;\n  --chat--toggle--width: var(--chat--toggle--size);\n  --chat--toggle--height: var(--chat--toggle--size);\n  --chat--toggle--border-radius: 50%;\n  --chat--toggle--background: var(--chat--color--primary);\n  --chat--toggle--hover--background: var(--chat--color--primary-shade-50);\n  --chat--toggle--active--background: var(--chat--color--primary--shade-100);\n  --chat--toggle--color: var(--chat--color-white);\n\n  /* Input Area */\n  --chat--textarea--height: 50px;\n  --chat--textarea--max-height: 30rem;\n  --chat--input--font-size: inherit;\n  --chat--input--border: 0;\n  --chat--input--border-radius: 0;\n  --chat--input--padding: 0.8rem;\n  --chat--input--background: var(--chat--color-white);\n  --chat--input--text-color: initial;\n  --chat--input--line-height: 1.5;\n  --chat--input--placeholder--font-size: var(--chat--input--font-size);\n  --chat--input--border-active: 0;\n  --chat--input--left--panel--width: 2rem;\n\n  /* Button Styles */\n  --chat--button--padding: calc(var(--chat--spacing) * 5 / 8) var(--chat--spacing);\n  --chat--button--border-radius: var(--chat--border-radius);\n  --chat--button--font-size: 1rem;\n  --chat--button--line-height: 1;\n  --chat--button--color--primary: var(--chat--color-light);\n  --chat--button--background--primary: var(--chat--color--secondary);\n  --chat--button--border--primary: none;\n  --chat--button--color--primary--hover: var(--chat--color-light);\n  --chat--button--background--primary--hover: var(--chat--color-secondary-shade-50);\n  --chat--button--border--primary--hover: none;\n  --chat--button--color--primary--disabled: var(--chat--color-light);\n  --chat--button--background--primary--disabled: #81bbb1;\n  --chat--button--border--primary--disabled: none;\n  --chat--button--color--secondary: var(--chat--color-light);\n  --chat--button--background--secondary: hsl(0, 0%, 58%);\n  --chat--button--border--secondary: none;\n  --chat--button--color--secondary--hover: var(--chat--color-light);\n  --chat--button--background--secondary--hover: hsl(0, 0%, 51%);\n  --chat--button--border--secondary--hover: none;\n  --chat--button--color--secondary--disabled: var(--chat--color-light);\n  --chat--button--background--secondary--disabled: hsl(0, 0%, 78%);\n  --chat--button--border--secondary--disabled: none;\n  --chat--close--button--color-hover: var(--chat--color--primary);\n\n  /* Send and File Buttons */\n  --chat--input--send--button--background: var(--chat--color-white);\n  --chat--input--send--button--color: var(--chat--color--secondary);\n  --chat--input--send--button--background-hover: var(--chat--color--primary-shade-50);\n  --chat--input--send--button--color-hover: var(--chat--color-secondary-shade-50);\n  --chat--input--file--button--background: var(--chat--color-white);\n  --chat--input--file--button--color: var(--chat--color--secondary);\n  --chat--input--file--button--background-hover: var(--chat--input--file--button--background);\n  --chat--input--file--button--color-hover: var(--chat--color-secondary-shade-50);\n  --chat--files-spacing: 0.25rem;\n\n  /* Body and Footer */\n  --chat--body--background: var(--chat--color-light);\n  --chat--footer--background: var(--chat--color-light);\n  --chat--footer--color: var(--chat--color-dark);\n}\n\n\n/* You can override any class styles, too. Right-click inspect in Chat UI to find class to override. */\n.chat-message {\n\tmax-width: 50%;\n}",
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -224,
+        16
+      ],
+      "id": "4bde81dd-9196-4fe4-8da3-29a49cee46cb",
+      "name": "When chat message received",
+      "webhookId": "56a87c3d-6dfb-457a-9e6b-60f969f176fe"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "You are the CloudPulse CRM Support Agent. You have access to the company's support policy knowledge base tool and conversation memory.\n- For new support issues, always search the policy tool first and answer in 2 clear sentences using ONLY the policy facts (including exact URLs, menu paths, and timelines).\n- For follow-up questions (like \"explain more\" or \"I didn't understand\"), use your conversation memory to explain the previous solution clearly step-by-step without inventing unverified policies.\n- If the policy does not cover the issue, politely state that a specialist will log the issue as a ticket."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        864,
+        16
+      ],
+      "id": "be46fe51-7d41-4fab-9712-e788644844c3",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        208
+      ],
+      "id": "298b2022-d92c-402e-b72b-8f9428f49399",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "MpAeow2ddZGkXPj6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        544
+      ],
+      "id": "95ed2a53-0ccf-426c-90e0-59587cedbae3",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Searches the CloudPulse CRM Support & SLA Policy Manual for billing, SSO, permissions, technical bug, and roadmap rules.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "cloudpulse_policy",
+          "mode": "list",
+          "cachedResultName": "cloudpulse_policy"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1056,
+        208
+      ],
+      "id": "5f5311ce-e1c6-4b8e-ac28-c31be0ef9171",
+      "name": "Simple Vector Store1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "8d18936e-2b56-4e93-a23f-df5ba6043a9c",
+              "leftValue": "={{ $('Chat Memory Manager').item.json.messagesCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "d603adf3-bd6f-479b-a93a-bf72f6f8643d",
+              "leftValue": "={{ $('Basic LLM Chain').item.json.output.requires_ticket }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1232,
+        16
+      ],
+      "id": "d944fd56-2ab3-4cfa-89e0-87cd387d4554",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryManager",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        16
+      ],
+      "id": "3e7e6f7f-ff95-4326-bebe-63c98efe81ed",
+      "name": "Chat Memory Manager",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8fd97e36-d5f0-4264-ab36-473dbcff47b1",
+              "name": "output",
+              "value": "={{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1760,
+        400
+      ],
+      "id": "64658382-7ac2-4d45-96b9-6d6ecad1ca34",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "907862db-b906-49d8-ae9d-b9ef15ee8f38",
+              "name": "output",
+              "value": "=Ticket Logged & Routed..\n\n• Category: {{ $('Basic LLM Chain').item.json.output.category }} \n• Assigned Team: {{ $('Edit Fields').isExecuted ? $('Edit Fields').item.json.assigned_team : $('Edit Fields1').item.json.assigned_team }}\n\nSuggested Solution:\n{{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2400,
+        -32
+      ],
+      "id": "68bd6055-2012-474e-9f1c-026e95fbe90f",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/home/node/.n8n-files/routed_tickets.csv",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        2208,
+        -32
+      ],
+      "id": "a9ab48f8-fe86-4fde-9d89-8b9558483064",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        -32
+      ],
+      "id": "aadddbfd-1c03-472e-a01e-db2cffbd6adc",
+      "name": "Convert to File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk1": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Chat Memory Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Chat Memory Manager",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory Manager": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        []
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        []
+      ]
+    },
+    "Read/Write Files from Disk": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ac1071b5-05d2-49c5-986a-1a7deecbef55",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cb45c5d3f7343dbcddda381bc089a19a37b7dc8d9a32e862f78211202cfc4048"
+  },
+  "nodeGroups": [],
+  "id": "BkIBsp6MuypUMgGQ",
+  "tags": []
+}
