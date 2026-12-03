@@ -29,7 +29,7 @@ Manual Trigger ──► Read Policy File (/home/node/.n8n-files/support_policy.
                           ▼
                Embeddings Google Gemini (gemini-embedding-001) ──► Simple Vector Store [Insert: cloudpulse_policy]
 ```
-<img width="903" height="373" alt="image" src="https://github.com/user-attachments/assets/2a3bbd14-68ed-45da-974b-a625eb212869" />
+<img width="710" height="270" alt="image" src="https://github.com/user-attachments/assets/4ce38167-e18c-4c77-8c62-ab471b9c29ba" />
 
 ```
 [BOTTOM FLOW: LIVE CONVERSATIONAL AGENT & SLA TRIAGE]
@@ -63,7 +63,7 @@ When chat message received (Hosted Chat Trigger)
                      ▼
                 Edit Fields2 ──► Displays Ticket Logged Summary, Category, Assigned Team & Suggested Solution
 ```
-<img width="1386" height="547" alt="image" src="https://github.com/user-attachments/assets/a33c2c1b-2877-4e91-94fb-41d730e5b0d1" />
+<img width="1496" height="472" alt="image" src="https://github.com/user-attachments/assets/205e3a0f-2c6b-485b-a3ce-aa7e17611a0d" />
 
 
 ## 🛠️ Tech Stack & Infrastructure
@@ -76,7 +76,6 @@ When chat message received (Hosted Chat Trigger)
 * **Audit & Persistence:** Docker bind-mounted volume (`/home/node/.n8n-files`) generating structured CSV records (`routed_tickets.csv`).
 
 
-
 ## ✨ Key Engineering Highlights
 
 * **Hybrid Deterministic & Agentic Design:** Decouples strict JSON schema extraction (Basic LLM Chain at `Temp = 0`) from multi-turn conversational reasoning (AI Agent + RAG Tool), ensuring LLM creativity never breaks downstream `If` routing logic.
@@ -87,7 +86,7 @@ When chat message received (Hosted Chat Trigger)
 ## 🚀 Quickstart & Local Setup
 
 ### 1. Prerequisites
-* Docker Desktop & Ollama installed locally.
+* Docker Desktop installed locally.
 * A free Google Gemini API Key from Google AI Studio.
 
 ### 2. Launch n8n in Docker
@@ -106,10 +105,6 @@ docker run -d \
 <img width="1245" height="771" alt="image" src="https://github.com/user-attachments/assets/31f05ff0-8621-466a-8c3c-441fa5c0b38f" />
 
 ### 3. Import & Run
-1. Open `http://localhost:5678` and import `workflow/rag_ticket_triage_workflow.json`.
-2. Configure the **Ollama Credential** pointing to `http://host.docker.internal`.
-3. Click **Execute Workflow** on the top **Manual Trigger** node once to embed `support_policy.txt` into the `cloudpulse_policy` vector store.
-4. Activate the workflow, open the **n8n Form Trigger** production URL, submit a test ticket (e.g., *"Production API sync is failing with 500 errors and blocking our sales team"*), and view the automated SLA triage output.
 
 1. Open `http://localhost:5678` and import `workflow/rag_ticket_triage_workflow.json`.
 2. Add your **Google Gemini (PaLM) API credential** and attach it to the Gemini Chat Model and Embeddings nodes.
@@ -120,11 +115,12 @@ docker run -d \
 	* **Multi-Turn Follow-Up:** "I couldn't understand, please explain step-by-step." (Uses Simple Memory to expand the previous answer cleanly).
 
 ### Output:
-<img width="1665" height="798" alt="image" src="https://github.com/user-attachments/assets/b147c7f3-be86-40dd-a117-78a8d9a821b2" />
-1. Customer Support Ticket form, when submitted - with workflow executing in background
 
-<img width="1715" height="757" alt="image" src="https://github.com/user-attachments/assets/7b2add34-56d0-44ac-84e8-c5597dc1ba70" />
-2. When Support ticket is logged and routed to assigned team, with suggested reply (fixes) to customer generated based on support policy provided to model
+<img width="1882" height="958" alt="image" src="https://github.com/user-attachments/assets/4832174f-b48c-4852-858b-d576eaa135be" />
+1. Customer explaining the exact issue / feedback to the assistant wih a support ticket getting logged accordingly, with a fix suggested
+
+<img width="1443" height="886" alt="image" src="https://github.com/user-attachments/assets/b70926eb-b213-425e-a0e8-824c8d100363" />
+2. Upon following-up for more details on the suggested fix/ asking for clear explanation, the assistant follows-up and explains further more on the suggested fix to be done.
 
 ## Production Deployment Roadmap
 
