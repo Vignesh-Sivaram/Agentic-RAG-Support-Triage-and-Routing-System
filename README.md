@@ -1,4 +1,4 @@
-# RAG-Powered Conversational Customer Support Triage and SLA Routing Engine
+# Agentic RAG Support Triage and Routing System
 
 An end-to-end, self-hosted **Agentic AI Support Operations & Ticket Triage Workflow** built with **n8n**, **Docker**, and **Google Gemini API**. This system automates incoming customer issue classification, grounds multi-turn conversational responses strictly in internal SLA documentation via **Retrieval-Augmented Generation (RAG)**, prevents duplicate ticket creation using session memory, enforces dynamic SLA escalation rules, and logs structured audit trails.
 
@@ -106,7 +106,7 @@ docker run -d \
 
 ### 3. Import & Run
 
-1. Open `http://localhost:5678` and import `workflow/rag_ticket_triage_workflow.json`.
+1. Open `http://localhost:5678` and import `workflow/Service Ticket routing workflow.json`.
 2. Add your **Google Gemini (PaLM) API credential** and attach it to the Gemini Chat Model and Embeddings nodes.
 3. Click **Execute Workflow** on the top **Manual Trigger** node once to embed `support_policy.txt` into the `cloudpulse_policy` vector store.
 4. Click `Publish` to activate the workflow, open the Hosted Chat Trigger public URL, and test:
